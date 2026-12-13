@@ -1,0 +1,393 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner() {
+      return isVerifiedEmail() && request.auth.token.email == 'nehaasharma64906@gmail.com';
+    }
+
+    function isStaff() {
+      return isVerifiedEmail() && (
+        isOwner() ||
+        exists(/databases/$(database)/documents/staffAccounts/$(request.auth.uid))
+      );
+    }
+
+    function isDemoRestaurant(data) {
+      return data.restaurantId == 'the-grand-bistro' && data.isDemo == true;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidRestaurant(data) {
+      return data.keys().hasAll(['id', 'name', 'taxRatePercent', 'serviceChargePercent', 'currencySymbol', 'isDemo', 'published']) &&
+        data.keys().hasOnly([
+          'id', 'name', 'tagline', 'story', 'ownerMessage', 'cuisinePhilosophy',
+          'diningExperience', 'logoText', 'primaryColor', 'accentColor', 'heroImageUrl',
+          'ambienceImageUrl', 'ambienceVideoLabel', 'address', 'latitude', 'longitude',
+          'mapsUrl', 'phone', 'whatsapp', 'email', 'openingHours', 'taxRatePercent',
+          'serviceChargePercent', 'currencySymbol', 'isDemo', 'published', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.taxRatePercent is number && data.taxRatePercent >= 0 && data.taxRatePercent <= 40 &&
+        data.serviceChargePercent is number && data.serviceChargePercent >= 0 && data.serviceChargePercent <= 30 &&
+        data.currencySymbol is string && data.currencySymbol.size() >= 1 && data.currencySymbol.size() <= 8 &&
+        data.isDemo is bool &&
+        data.published is bool;
+    }
+
+    function isValidMenuCategory(data) {
+      return data.keys().hasAll(['id', 'restaurantId', 'name', 'sortOrder', 'visible', 'isDemo']) &&
+        data.keys().hasOnly(['id', 'restaurantId', 'name', 'description', 'sortOrder', 'visible', 'isDemo']) &&
+        isValidId(data.id) &&
+        isValidId(data.restaurantId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 500 &&
+        data.visible is bool &&
+        data.isDemo is bool;
+    }
+
+    function isValidMenuItem(data) {
+      return data.keys().hasAll(['id', 'restaurantId', 'categoryId', 'name', 'price', 'isVeg', 'available', 'prepTimeMinutes', 'isDemo']) &&
+        data.keys().hasOnly([
+          'id', 'restaurantId', 'categoryId', 'categoryName', 'name', 'description',
+          'price', 'isVeg', 'available', 'rating', 'prepTimeMinutes', 'imageUrl',
+          'isBestseller', 'isRecommended', 'isPopular', 'customizations', 'portions', 'addons', 'isDemo'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.restaurantId) &&
+        isValidId(data.categoryId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.price is number && data.price >= 0 && data.price <= 100000 &&
+        data.isVeg is bool &&
+        data.available is bool &&
+        data.prepTimeMinutes is int && data.prepTimeMinutes >= 1 && data.prepTimeMinutes <= 180 &&
+        data.isDemo is bool &&
+        (!('customizations' in data) || (data.customizations is list && data.customizations.size() <= 20)) &&
+        (!('portions' in data) || (data.portions is list && data.portions.size() <= 10)) &&
+        (!('addons' in data) || (data.addons is list && data.addons.size() <= 20));
+    }
+
+    function isValidTable(data) {
+      return data.keys().hasAll(['id', 'restaurantId', 'tableNumber', 'capacity', 'zone', 'qrToken', 'qrActive', 'status', 'isDemo']) &&
+        data.keys().hasOnly([
+          'id', 'restaurantId', 'tableNumber', 'capacity', 'zone', 'qrToken',
+          'qrActive', 'status', 'assignedWaiter', 'activeSessionId', 'isDemo'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.restaurantId) &&
+        data.tableNumber is string && data.tableNumber.size() >= 1 && data.tableNumber.size() <= 20 &&
+        data.capacity is int && data.capacity >= 1 && data.capacity <= 40 &&
+        data.zone is string && data.zone.size() >= 1 && data.zone.size() <= 60 &&
+        data.qrToken is string && data.qrToken.size() >= 4 && data.qrToken.size() <= 64 &&
+        data.qrActive is bool &&
+        data.status in ['Available', 'Occupied', 'Needs Cleaning', 'Reserved'] &&
+        data.isDemo is bool;
+    }
+
+    function isValidTableSession(data) {
+      return data.keys().hasAll(['id', 'restaurantId', 'tableId', 'tableNumber', 'status', 'subtotal', 'taxAmount', 'grandTotal', 'paymentStatus', 'isDemo']) &&
+        data.keys().hasOnly([
+          'id', 'restaurantId', 'tableId', 'tableNumber', 'customerName', 'customerPhone',
+          'status', 'subtotal', 'taxAmount', 'serviceChargeAmount', 'discountAmount',
+          'manualAdjustment', 'grandTotal', 'paymentMethod', 'paymentStatus',
+          'transactionRef', 'paymentModeLabel', 'isDemo', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.restaurantId) &&
+        isValidId(data.tableId) &&
+        data.tableNumber is string && data.tableNumber.size() >= 1 && data.tableNumber.size() <= 20 &&
+        data.status in ['Active', 'Payment Pending', 'Paid', 'Closed'] &&
+        data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 1000000 &&
+        data.taxAmount is number && data.taxAmount >= 0 && data.taxAmount <= 500000 &&
+        data.grandTotal is number && data.grandTotal >= 0 && data.grandTotal <= 1500000 &&
+        data.paymentStatus in ['Unpaid', 'Pending Verification', 'Paid'] &&
+        data.isDemo is bool;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['id', 'orderCode', 'restaurantId', 'tableId', 'tableNumber', 'sessionId', 'status', 'items', 'subtotal', 'grandTotal', 'isDemo']) &&
+        data.keys().hasOnly([
+          'id', 'orderCode', 'restaurantId', 'tableId', 'tableNumber', 'sessionId',
+          'roundNumber', 'customerName', 'status', 'priority', 'items', 'subtotal',
+          'taxAmount', 'serviceChargeAmount', 'grandTotal', 'estimatedPrepMinutes',
+          'notes', 'isDemo', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.restaurantId) &&
+        isValidId(data.tableId) &&
+        isValidId(data.sessionId) &&
+        data.orderCode is string && data.orderCode.size() >= 3 && data.orderCode.size() <= 30 &&
+        data.tableNumber is string && data.tableNumber.size() >= 1 && data.tableNumber.size() <= 20 &&
+        data.status in ['Order Placed', 'Order Received', 'Order Confirmed', 'Being Prepared', 'Ready to Serve', 'Served', 'Completed'] &&
+        (!('priority' in data) || data.priority in ['Normal', 'High', 'Rush']) &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 50 &&
+        data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 500000 &&
+        data.grandTotal is number && data.grandTotal >= 0 && data.grandTotal <= 800000 &&
+        data.isDemo is bool;
+    }
+
+    function isValidServiceRequest(data) {
+      return data.keys().hasAll(['id', 'restaurantId', 'tableId', 'tableNumber', 'category', 'status', 'isDemo']) &&
+        data.keys().hasOnly(['id', 'restaurantId', 'tableId', 'tableNumber', 'category', 'status', 'notes', 'isDemo', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.restaurantId) &&
+        isValidId(data.tableId) &&
+        data.tableNumber is string && data.tableNumber.size() >= 1 && data.tableNumber.size() <= 20 &&
+        data.category in ['Call Waiter', 'Request Water', 'Request Extra Plates', 'Request Cutlery', 'Request Napkins', 'Request Assistance', 'Request Bill'] &&
+        data.status in ['New Request', 'Accepted', 'In Progress', 'Completed'] &&
+        data.isDemo is bool;
+    }
+
+    function isValidReservation(data) {
+      return data.keys().hasAll(['id', 'reservationCode', 'restaurantId', 'customerName', 'contactNumber', 'date', 'timeSlot', 'guestCount', 'seatingPreference', 'status', 'isDemo']) &&
+        data.keys().hasOnly([
+          'id', 'reservationCode', 'restaurantId', 'customerName', 'contactNumber',
+          'whatsappNumber', 'email', 'date', 'timeSlot', 'guestCount', 'seatingPreference',
+          'specialOccasion', 'additionalRequest', 'assignedTableId', 'status', 'notes', 'isDemo', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.restaurantId) &&
+        data.reservationCode is string && data.reservationCode.size() >= 3 && data.reservationCode.size() <= 30 &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+        data.contactNumber is string && data.contactNumber.size() >= 5 && data.contactNumber.size() <= 30 &&
+        data.guestCount is int && data.guestCount >= 1 && data.guestCount <= 40 &&
+        data.seatingPreference in ['Indoor', 'Outdoor', 'Family Dining', 'Private Dining', 'Window Seating'] &&
+        data.status in ['New', 'Confirmed', 'Arrived', 'Seated', 'Completed', 'Cancelled', 'No Show'] &&
+        data.isDemo is bool;
+    }
+
+    function isValidFeedback(data) {
+      return data.keys().hasAll(['id', 'restaurantId', 'displayName', 'overallRating', 'approved', 'isDemo']) &&
+        data.keys().hasOnly([
+          'id', 'restaurantId', 'orderId', 'tableNumber', 'displayName', 'isAnonymous',
+          'consentToPublish', 'overallRating', 'foodQuality', 'serviceQuality',
+          'ambience', 'cleanliness', 'valueForMoney', 'comment', 'dishHighlight',
+          'approved', 'isDemo', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.restaurantId) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.overallRating is int && data.overallRating >= 1 && data.overallRating <= 5 &&
+        data.approved is bool &&
+        data.isDemo is bool;
+    }
+
+    function isValidCustomerCRM(data) {
+      return data.keys().hasAll(['id', 'restaurantId', 'name', 'totalVisits', 'totalSpending', 'segment', 'consentGiven', 'isDemo']) &&
+        data.keys().hasOnly([
+          'id', 'restaurantId', 'name', 'phone', 'email', 'firstVisit', 'lastVisit',
+          'totalVisits', 'totalSpending', 'segment', 'preferredDishes', 'consentGiven', 'isDemo'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.restaurantId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.totalVisits is int && data.totalVisits >= 0 && data.totalVisits <= 10000 &&
+        data.totalSpending is number && data.totalSpending >= 0 && data.totalSpending <= 10000000 &&
+        data.segment in ['New', 'Returning', 'Frequent', 'High-Value', 'Inactive'] &&
+        data.consentGiven is bool &&
+        data.isDemo is bool;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['id', 'restaurantId', 'targetRole', 'eventType', 'title', 'read', 'isDemo']) &&
+        data.keys().hasOnly([
+          'id', 'restaurantId', 'targetRole', 'eventType', 'title', 'message',
+          'tableNumber', 'orderCode', 'read', 'isDemo', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.restaurantId) &&
+        data.targetRole in ['all', 'owner', 'kitchen', 'waiter', 'cashier', 'customer'] &&
+        data.eventType is string && data.eventType.size() >= 1 && data.eventType.size() <= 60 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.read is bool &&
+        data.isDemo is bool;
+    }
+
+    function isValidGalleryMedia(data) {
+      return data.keys().hasAll(['id', 'restaurantId', 'title', 'mediaType', 'published', 'isDemo']) &&
+        data.keys().hasOnly(['id', 'restaurantId', 'title', 'caption', 'mediaType', 'zone', 'url', 'published', 'isDemo']) &&
+        isValidId(data.id) &&
+        isValidId(data.restaurantId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.mediaType in ['photo', 'video'] &&
+        data.published is bool &&
+        data.isDemo is bool;
+    }
+
+    function isValidOffer(data) {
+      return data.keys().hasAll(['id', 'restaurantId', 'code', 'title', 'discountPercent', 'active', 'isDemo']) &&
+        data.keys().hasOnly(['id', 'restaurantId', 'code', 'title', 'discountPercent', 'active', 'isDemo']) &&
+        isValidId(data.id) &&
+        isValidId(data.restaurantId) &&
+        data.code is string && data.code.size() >= 2 && data.code.size() <= 30 &&
+        data.discountPercent is number && data.discountPercent > 0 && data.discountPercent <= 90 &&
+        data.active is bool &&
+        data.isDemo is bool;
+    }
+
+    function isValidStaffAccount(data) {
+      return data.keys().hasAll(['id', 'restaurantId', 'name', 'email', 'role', 'active']) &&
+        data.keys().hasOnly(['id', 'restaurantId', 'name', 'email', 'role', 'active']) &&
+        isValidId(data.id) &&
+        isValidId(data.restaurantId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+        data.role in ['owner', 'kitchen', 'waiter', 'cashier'] &&
+        data.active is bool;
+    }
+
+    // --- Collection Rules ---
+
+    match /restaurants/{restaurantId} {
+      allow get: if isValidId(restaurantId);
+      allow list: if resource.data.published == true || isOwner();
+      allow create, update: if isValidId(restaurantId) && isValidRestaurant(incoming()) && (isOwner() || isDemoRestaurant(incoming()));
+      allow delete: if isValidId(restaurantId) && isOwner();
+    }
+
+    match /menuCategories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if resource.data.restaurantId == 'the-grand-bistro' || isStaff();
+      allow create, update: if isValidId(categoryId) && isValidMenuCategory(incoming()) && (isOwner() || isDemoRestaurant(incoming()));
+      allow delete: if isValidId(categoryId) && (isOwner() || isDemoRestaurant(existing()));
+    }
+
+    match /menuItems/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if resource.data.restaurantId == 'the-grand-bistro' || isStaff();
+      allow create, update: if isValidId(itemId) && isValidMenuItem(incoming()) && (isOwner() || isDemoRestaurant(incoming()));
+      allow delete: if isValidId(itemId) && (isOwner() || isDemoRestaurant(existing()));
+    }
+
+    match /tables/{tableId} {
+      allow get: if isValidId(tableId);
+      allow list: if resource.data.restaurantId == 'the-grand-bistro' || isStaff();
+      allow create, update: if isValidId(tableId) && isValidTable(incoming()) && (isStaff() || isDemoRestaurant(incoming()));
+      allow delete: if isValidId(tableId) && isOwner();
+    }
+
+    match /tableSessions/{sessionId} {
+      allow get: if isValidId(sessionId) && (isStaff() || existing().restaurantId == 'the-grand-bistro');
+      allow list: if isStaff() || resource.data.restaurantId == 'the-grand-bistro';
+      allow create: if isValidId(sessionId) && isValidTableSession(incoming()) && (isStaff() || isDemoRestaurant(incoming()));
+      allow update: if isValidId(sessionId) && isValidTableSession(incoming()) && (
+        isOwner() ||
+        (existing().status != 'Closed' && (isStaff() || isDemoRestaurant(incoming())))
+      );
+      allow delete: if isValidId(sessionId) && isOwner();
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (isStaff() || existing().restaurantId == 'the-grand-bistro');
+      allow list: if isStaff() || resource.data.restaurantId == 'the-grand-bistro';
+      allow create: if isValidId(orderId) && isValidOrder(incoming()) && (isStaff() || isDemoRestaurant(incoming()));
+      allow update: if isValidId(orderId) && isValidOrder(incoming()) && (
+        isOwner() ||
+        (existing().status != 'Completed' && (
+          isStaff() ||
+          (isDemoRestaurant(incoming()) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'items', 'subtotal', 'taxAmount', 'serviceChargeAmount', 'grandTotal', 'updatedAt']))
+        ))
+      );
+      allow delete: if isValidId(orderId) && isOwner();
+    }
+
+    match /serviceRequests/{requestId} {
+      allow get: if isValidId(requestId) && (isStaff() || existing().restaurantId == 'the-grand-bistro');
+      allow list: if isStaff() || resource.data.restaurantId == 'the-grand-bistro';
+      allow create: if isValidId(requestId) && isValidServiceRequest(incoming()) && (isStaff() || isDemoRestaurant(incoming()));
+      allow update: if isValidId(requestId) && isValidServiceRequest(incoming()) && (
+        isOwner() ||
+        (existing().status != 'Completed' && (isStaff() || isDemoRestaurant(incoming())))
+      );
+      allow delete: if isValidId(requestId) && isOwner();
+    }
+
+    match /reservations/{reservationId} {
+      allow get: if isValidId(reservationId) && (isStaff() || existing().restaurantId == 'the-grand-bistro');
+      allow list: if isStaff() || resource.data.restaurantId == 'the-grand-bistro';
+      allow create: if isValidId(reservationId) && isValidReservation(incoming()) && (isStaff() || isDemoRestaurant(incoming()));
+      allow update: if isValidId(reservationId) && isValidReservation(incoming()) && (isStaff() || isDemoRestaurant(incoming()));
+      allow delete: if isValidId(reservationId) && isOwner();
+    }
+
+    match /feedback/{feedbackId} {
+      allow get: if isValidId(feedbackId) && (isStaff() || existing().approved == true || existing().isDemo == true);
+      allow list: if isStaff() || resource.data.approved == true || resource.data.isDemo == true;
+      allow create: if isValidId(feedbackId) && isValidFeedback(incoming()) && (
+        isOwner() ||
+        (incoming().approved == false && isDemoRestaurant(incoming()))
+      );
+      allow update: if isValidId(feedbackId) && isValidFeedback(incoming()) && (isOwner() || isDemoRestaurant(incoming()));
+      allow delete: if isValidId(feedbackId) && isOwner();
+    }
+
+    // Protected PII CRM Collection: strictly staff/owner only
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId) && isStaff();
+      allow list: if isStaff();
+      allow create, update: if isValidId(customerId) && isValidCustomerCRM(incoming()) && isStaff();
+      allow delete: if isValidId(customerId) && isOwner();
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (isStaff() || existing().restaurantId == 'the-grand-bistro');
+      allow list: if isStaff() || resource.data.restaurantId == 'the-grand-bistro';
+      allow create, update: if isValidId(notificationId) && isValidNotification(incoming()) && (isStaff() || isDemoRestaurant(incoming()));
+      allow delete: if isValidId(notificationId) && isOwner();
+    }
+
+    match /gallery/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if resource.data.published == true || isStaff();
+      allow create, update: if isValidId(mediaId) && isValidGalleryMedia(incoming()) && (isOwner() || isDemoRestaurant(incoming()));
+      allow delete: if isValidId(mediaId) && isOwner();
+    }
+
+    match /offers/{offerId} {
+      allow get: if isValidId(offerId);
+      allow list: if resource.data.active == true || isStaff();
+      allow create, update: if isValidId(offerId) && isValidOffer(incoming()) && (isOwner() || isDemoRestaurant(incoming()));
+      allow delete: if isValidId(offerId) && isOwner();
+    }
+
+    // Protected Staff RBAC Collection: strictly staff/owner only
+    match /staffAccounts/{staffId} {
+      allow get: if isValidId(staffId) && isStaff();
+      allow list: if isStaff();
+      allow create, update: if isValidId(staffId) && isOwner() && isValidStaffAccount(incoming());
+      allow delete: if isValidId(staffId) && isOwner();
+    }
+
+    // Startup connection check document
+    match /test/connection {
+      allow get: if true;
+    }
+  }
+}

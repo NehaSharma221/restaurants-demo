@@ -1,0 +1,366 @@
+{
+  "entities": {
+    "Restaurant": {
+      "title": "Restaurant",
+      "description": "Public restaurant branding, story, contact, theme, and location configuration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "story": { "type": "string", "maxLength": 4000 },
+        "ownerMessage": { "type": "string", "maxLength": 2000 },
+        "cuisinePhilosophy": { "type": "string", "maxLength": 2000 },
+        "diningExperience": { "type": "string", "maxLength": 2000 },
+        "logoText": { "type": "string", "maxLength": 40 },
+        "primaryColor": { "type": "string", "maxLength": 20 },
+        "accentColor": { "type": "string", "maxLength": 20 },
+        "heroImageUrl": { "type": "string", "maxLength": 500 },
+        "ambienceImageUrl": { "type": "string", "maxLength": 500 },
+        "ambienceVideoLabel": { "type": "string", "maxLength": 160 },
+        "address": { "type": "string", "maxLength": 300 },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "mapsUrl": { "type": "string", "maxLength": 500 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "whatsapp": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 120 },
+        "openingHours": { "type": "string", "maxLength": 200 },
+        "taxRatePercent": { "type": "number" },
+        "serviceChargePercent": { "type": "number" },
+        "currencySymbol": { "type": "string", "maxLength": 8 },
+        "isDemo": { "type": "boolean" },
+        "published": { "type": "boolean" }
+      },
+      "required": ["id", "name", "taxRatePercent", "serviceChargePercent", "currencySymbol", "isDemo", "published"]
+    },
+    "MenuCategory": {
+      "title": "MenuCategory",
+      "description": "Food category metadata and ordering.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 300 },
+        "sortOrder": { "type": "integer" },
+        "visible": { "type": "boolean" },
+        "isDemo": { "type": "boolean" }
+      },
+      "required": ["id", "restaurantId", "name", "sortOrder", "visible", "isDemo"]
+    },
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "Individual menu dish with pricing, dietary flags, variants, and add-ons.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "categoryName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 600 },
+        "price": { "type": "number" },
+        "isVeg": { "type": "boolean" },
+        "available": { "type": "boolean" },
+        "rating": { "type": "number" },
+        "prepTimeMinutes": { "type": "integer" },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "isBestseller": { "type": "boolean" },
+        "isRecommended": { "type": "boolean" },
+        "isPopular": { "type": "boolean" },
+        "customizations": { "type": "array" },
+        "portions": { "type": "array" },
+        "addons": { "type": "array" },
+        "isDemo": { "type": "boolean" }
+      },
+      "required": ["id", "restaurantId", "categoryId", "name", "price", "isVeg", "available", "prepTimeMinutes", "isDemo"]
+    },
+    "RestaurantTable": {
+      "title": "RestaurantTable",
+      "description": "Physical dining table with QR token and operational status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tableNumber": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "capacity": { "type": "integer" },
+        "zone": { "type": "string", "maxLength": 60 },
+        "qrToken": { "type": "string", "minLength": 4, "maxLength": 64 },
+        "qrActive": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["Available", "Occupied", "Needs Cleaning", "Reserved"] },
+        "assignedWaiter": { "type": "string", "maxLength": 80 },
+        "activeSessionId": { "type": "string", "maxLength": 64 },
+        "isDemo": { "type": "boolean" }
+      },
+      "required": ["id", "restaurantId", "tableNumber", "capacity", "zone", "qrToken", "qrActive", "status", "isDemo"]
+    },
+    "TableSession": {
+      "title": "TableSession",
+      "description": "Active dining session linking table QR orders and cumulative billing.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tableId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "tableNumber": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "customerName": { "type": "string", "maxLength": 100 },
+        "customerPhone": { "type": "string", "maxLength": 30 },
+        "status": { "type": "string", "enum": ["Active", "Payment Pending", "Paid", "Closed"] },
+        "subtotal": { "type": "number" },
+        "taxAmount": { "type": "number" },
+        "serviceChargeAmount": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "manualAdjustment": { "type": "number" },
+        "grandTotal": { "type": "number" },
+        "paymentMethod": { "type": "string", "maxLength": 40 },
+        "paymentStatus": { "type": "string", "enum": ["Unpaid", "Pending Verification", "Paid"] },
+        "transactionRef": { "type": "string", "maxLength": 100 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "restaurantId", "tableId", "tableNumber", "status", "subtotal", "taxAmount", "grandTotal", "paymentStatus", "isDemo"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer table order round synchronized across Customer, KDS, Waiter, and Cashier.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderCode": { "type": "string", "minLength": 3, "maxLength": 30 },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "tableId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "tableNumber": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "sessionId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "roundNumber": { "type": "integer" },
+        "customerName": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["Order Placed", "Order Received", "Order Confirmed", "Being Prepared", "Ready to Serve", "Served", "Completed"] },
+        "priority": { "type": "string", "enum": ["Normal", "High", "Rush"] },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "taxAmount": { "type": "number" },
+        "serviceChargeAmount": { "type": "number" },
+        "grandTotal": { "type": "number" },
+        "estimatedPrepMinutes": { "type": "integer" },
+        "notes": { "type": "string", "maxLength": 400 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderCode", "restaurantId", "tableId", "tableNumber", "sessionId", "status", "items", "subtotal", "grandTotal", "isDemo"]
+    },
+    "ServiceRequest": {
+      "title": "ServiceRequest",
+      "description": "Waiter call or table assistance request.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "tableId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "tableNumber": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "category": { "type": "string", "enum": ["Call Waiter", "Request Water", "Request Extra Plates", "Request Cutlery", "Request Napkins", "Request Assistance", "Request Bill"] },
+        "status": { "type": "string", "enum": ["New Request", "Accepted", "In Progress", "Completed"] },
+        "notes": { "type": "string", "maxLength": 250 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "restaurantId", "tableId", "tableNumber", "category", "status", "isDemo"]
+    },
+    "Reservation": {
+      "title": "Reservation",
+      "description": "Advance table reservation record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reservationCode": { "type": "string", "minLength": 3, "maxLength": 30 },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "contactNumber": { "type": "string", "minLength": 5, "maxLength": 30 },
+        "whatsappNumber": { "type": "string", "maxLength": 30 },
+        "email": { "type": "string", "maxLength": 120 },
+        "date": { "type": "string", "maxLength": 20 },
+        "timeSlot": { "type": "string", "maxLength": 20 },
+        "guestCount": { "type": "integer" },
+        "seatingPreference": { "type": "string", "enum": ["Indoor", "Outdoor", "Family Dining", "Private Dining", "Window Seating"] },
+        "specialOccasion": { "type": "string", "maxLength": 80 },
+        "additionalRequest": { "type": "string", "maxLength": 400 },
+        "assignedTableId": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["New", "Confirmed", "Arrived", "Seated", "Completed", "Cancelled", "No Show"] },
+        "isDemo": { "type": "boolean" }
+      },
+      "required": ["id", "reservationCode", "restaurantId", "customerName", "contactNumber", "date", "timeSlot", "guestCount", "seatingPreference", "status", "isDemo"]
+    },
+    "Feedback": {
+      "title": "Feedback",
+      "description": "Post-payment customer rating and moderated public review.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "orderId": { "type": "string", "maxLength": 64 },
+        "tableNumber": { "type": "string", "maxLength": 20 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "isAnonymous": { "type": "boolean" },
+        "consentToPublish": { "type": "boolean" },
+        "overallRating": { "type": "integer" },
+        "foodQuality": { "type": "integer" },
+        "serviceQuality": { "type": "integer" },
+        "ambience": { "type": "integer" },
+        "cleanliness": { "type": "integer" },
+        "valueForMoney": { "type": "integer" },
+        "comment": { "type": "string", "maxLength": 1000 },
+        "dishHighlight": { "type": "string", "maxLength": 120 },
+        "approved": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "restaurantId", "displayName", "overallRating", "approved", "isDemo"]
+    },
+    "CustomerCRM": {
+      "title": "CustomerCRM",
+      "description": "Protected CRM profile accessible only to authenticated staff and owners.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "email": { "type": "string", "maxLength": 120 },
+        "firstVisit": { "type": "string", "maxLength": 30 },
+        "lastVisit": { "type": "string", "maxLength": 30 },
+        "totalVisits": { "type": "integer" },
+        "totalSpending": { "type": "number" },
+        "segment": { "type": "string", "enum": ["New", "Returning", "Frequent", "High-Value", "Inactive"] },
+        "preferredDishes": { "type": "array" },
+        "consentGiven": { "type": "boolean" },
+        "isDemo": { "type": "boolean" }
+      },
+      "required": ["id", "restaurantId", "name", "totalVisits", "totalSpending", "segment", "consentGiven", "isDemo"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Role-targeted real-time notification event.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "targetRole": { "type": "string", "enum": ["all", "owner", "kitchen", "waiter", "cashier", "customer"] },
+        "eventType": { "type": "string", "maxLength": 60 },
+        "title": { "type": "string", "maxLength": 140 },
+        "message": { "type": "string", "maxLength": 400 },
+        "tableNumber": { "type": "string", "maxLength": 20 },
+        "orderCode": { "type": "string", "maxLength": 30 },
+        "read": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "restaurantId", "targetRole", "eventType", "title", "read", "isDemo"]
+    },
+    "GalleryMedia": {
+      "title": "GalleryMedia",
+      "description": "Restaurant gallery photography and ambience video showcases.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "title": { "type": "string", "maxLength": 120 },
+        "caption": { "type": "string", "maxLength": 300 },
+        "mediaType": { "type": "string", "enum": ["photo", "video"] },
+        "zone": { "type": "string", "maxLength": 60 },
+        "url": { "type": "string", "maxLength": 500 },
+        "published": { "type": "boolean" },
+        "isDemo": { "type": "boolean" }
+      },
+      "required": ["id", "restaurantId", "title", "mediaType", "published", "isDemo"]
+    },
+    "Offer": {
+      "title": "Offer",
+      "description": "Promotional discount codes managed by owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "code": { "type": "string", "maxLength": 30 },
+        "title": { "type": "string", "maxLength": 120 },
+        "discountPercent": { "type": "number" },
+        "active": { "type": "boolean" },
+        "isDemo": { "type": "boolean" }
+      },
+      "required": ["id", "restaurantId", "code", "title", "discountPercent", "active", "isDemo"]
+    },
+    "StaffAccount": {
+      "title": "StaffAccount",
+      "description": "Authorized staff role assignment mapped to verified emails.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "restaurantId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "name": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "kitchen", "waiter", "cashier"] },
+        "active": { "type": "boolean" }
+      },
+      "required": ["id", "restaurantId", "name", "email", "role", "active"]
+    }
+  },
+  "firestore": {
+    "/restaurants/{restaurantId}": {
+      "schema": { "$ref": "#/entities/Restaurant" },
+      "description": "Restaurant master profiles and website configuration."
+    },
+    "/menuCategories/{categoryId}": {
+      "schema": { "$ref": "#/entities/MenuCategory" },
+      "description": "Menu categories for public and QR menus."
+    },
+    "/menuItems/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Full menu catalog items."
+    },
+    "/tables/{tableId}": {
+      "schema": { "$ref": "#/entities/RestaurantTable" },
+      "description": "Dining tables and QR configuration."
+    },
+    "/tableSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/TableSession" },
+      "description": "Active and closed table billing sessions."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Real-time table orders and round updates."
+    },
+    "/serviceRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/ServiceRequest" },
+      "description": "Real-time waiter calls and table service requests."
+    },
+    "/reservations/{reservationId}": {
+      "schema": { "$ref": "#/entities/Reservation" },
+      "description": "Table reservations and pre-bookings."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/Feedback" },
+      "description": "Customer feedback and moderated public reviews."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/CustomerCRM" },
+      "description": "Protected customer CRM profiles (staff/admin access only)."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Role-targeted real-time notifications."
+    },
+    "/gallery/{mediaId}": {
+      "schema": { "$ref": "#/entities/GalleryMedia" },
+      "description": "Gallery photos and ambience videos."
+    },
+    "/offers/{offerId}": {
+      "schema": { "$ref": "#/entities/Offer" },
+      "description": "Restaurant offers and discount configurations."
+    },
+    "/staffAccounts/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffAccount" },
+      "description": "Staff RBAC directory."
+    }
+  }
+}
